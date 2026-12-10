@@ -1,0 +1,23 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Generated business records
+outputs/
+.demo/
+
+# Temporary files and logs
+*.log
+.pytest_cache/
+# Local submission exports
+submission/

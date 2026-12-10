@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<style>
+:root { color-scheme: light dark; }
+body { font: 15px system-ui, sans-serif; margin: 6px; color: CanvasText; }
+button { margin-right: 8px; padding: 8px 12px; cursor: pointer; }
+#status { margin-top: 10px; }
+#activity { margin-top: 5px; font-weight: 600; }
+#activity[data-speaking="true"] { color: light-dark(#136f45, #75deb5); }
+</style>
+<button id="connect" type="button">Connect microphone</button>
+<button id="play" type="button" hidden>Enable speaker</button>
+<button id="end" type="button" disabled>End call</button>
+<div id="status" role="status"></div>
+<div id="activity" aria-live="polite" hidden></div>
+<script type="module">
+import { Room, RoomEvent, Track, createLocalAudioTrack } from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.2/+esm";
+const settings = __CALL_CONFIG__;
+const connect = document.querySelector("#connect");
+const play = document.querySelector("#play");
+const end = document.querySelector("#end");
+const status = document.querySelector("#status");
+const activity = document.querySelector("#activity");
+const room = new Room();
+const audioElements = new Set();
+let microphone;
+let limitTimer;
+let audioTimer;
+let ended = false;
+let heardAudio = false;
+let remoteSpeaking = false;
+
+function updateActivity() {
+  activity.hidden = audioCheck || ended || !heardAudio || !play.hidden;
+  if (activity.hidden) return;
+  const label = remoteSpeaking ? "Agent speaking" : "Waiting for speech";
+  if (activity.textContent !== label) activity.textContent = label;
+  activity.dataset.speaking = String(remoteSpeaking);
+}
+const audioCheck = settings.audio_check;
+connect.textContent = audioCheck ? "Play test sound" : "Connect microphone";
+status.textContent = audioCheck ? "Checks browser audio without using Sarvam." : ("Connect within two minutes. The call is limited to " + Math.floor(settings.duration / 60) + " minutes.");
+
+async function finish(message) {
+  if (ended) return;
+  ended = true;
+  clearTimeout(limitTimer);
+  clearTimeout(audioTimer);
+  connect.disabled = true;
+  end.disabled = true;
+  play.hidden = true;
+  microphone?.stop();
+  status.textContent = message;
+  updateActivity();
+  await room.disconnect();
+}
+
+function blockedAudio() {
+  if (ended) return;
+  play.hidden = false;
+  status.textContent = "The browser blocked audio. Select Enable speaker.";
+  updateActivity();
+}
+
+play.onclick = async () => {
+  try {
+    await Promise.all([room.startAudio(), ...Array.from(audioElements, audio => audio.play())]);
+    play.hidden = true;
+    updateActivity();
+  } catch {
+    blockedAudio();
+  }
+};
+room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+  if (!room.canPlaybackAudio) blockedAudio();
+});
+room.on(RoomEvent.ActiveSpeakersChanged, speakers => {
+  remoteSpeaking = speakers.some(speaker => speaker.identity !== room.localParticipant.identity);
+  updateActivity();
+});
+room.on(RoomEvent.TrackSubscribed, track => {
+  if (track.kind !== "audio") return;
+  const audio = track.attach();
+  audio.autoplay = true;
+  audio.muted = false;
+  audio.addEventListener("playing", () => {
+    if (ended) return;
+    heardAudio = true;
+    clearTimeout(audioTimer);
+    play.hidden = true;
+    status.textContent = audioCheck ? "Test sound is playing." : "Connected. You are playing the retailer.";
+    remoteSpeaking = room.activeSpeakers.some(
+      speaker => speaker.identity !== room.localParticipant.identity
+    );
+    updateActivity();
+  }, { once: true });
+  audioElements.add(audio);
+  document.body.append(audio);
+  audio.play().catch(blockedAudio);
+});
+room.on(RoomEvent.TrackUnsubscribed, track => {
+  heardAudio = false;
+  updateActivity();
+  for (const audio of track.detach()) {
+    audioElements.delete(audio);
+    audio.remove();
+  }
+});
+room.on(RoomEvent.ParticipantDisconnected, () => {
+  void finish(audioCheck && heardAudio ? "Speaker check finished." : (
+    heardAudio ? "The agent ended the call." : "The worker disconnected before audio played."
+  ));
+});
+room.on(RoomEvent.Disconnected, () => void finish(
+  audioCheck && heardAudio ? "Speaker check finished." : "The room disconnected."
+));
+connect.onclick = async () => {
+  connect.disabled = true;
+  status.textContent = audioCheck ? "Connecting to the speaker check…" : "Waiting for microphone access…";
+  // Unlock output directly from the click, before requesting the microphone.
+  const unlock = room.startAudio().catch(blockedAudio);
+  if (!audioCheck) {
+    try {
+      microphone = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true });
+    } catch {
+      status.textContent = "Microphone unavailable. Check permissions and try again.";
+      connect.disabled = false;
+      return;
+    }
+  }
+  try {
+    await unlock;
+    await room.connect(settings.url, settings.token);
+    if (microphone) await room.localParticipant.publishTrack(microphone, { source: Track.Source.Microphone });
+    if (ended) return;
+    if (!heardAudio && play.hidden) status.textContent = "Room connected. Waiting for audio from the worker…";
+    end.disabled = false;
+    if (!heardAudio) {
+      audioTimer = setTimeout(() => void finish("No audio played. Check the speaker or worker before trying another call."), 18_000);
+    }
+    limitTimer = setTimeout(() => void finish("The session time limit was reached."), settings.duration * 1000);
+  } catch {
+    await finish("Could not connect to the worker.");
+  }
+};
+end.onclick = () => void finish("Call ended.");
+window.addEventListener("pagehide", () => void finish("Call ended."));
+</script>
+</html>
