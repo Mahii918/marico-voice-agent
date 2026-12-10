@@ -228,3 +228,13 @@ The implementation has passed 77 counted automated offline tests covering order 
 Offline tests validate business logic independently of paid voice APIs.
 
 Live speech recognition, language model behavior, pronunciation and end-to-end conversation reliability require separate testing.
+
+## Sequential campaign simulation
+
+The dashboard creates a queue for all eligible retailers or a custom number in the selected distributor group. The campaign runner rechecks Do Not Call and language eligibility before executing the queue, then runs one scripted interaction at a time through the existing retailer, catalogue, order, and callback tools. Each attempt publishes a durable status snapshot, and the dashboard refreshes the queue while the runner works. The worker runs from a separate campaign directory and keeps its synthetic order, callback and call records there. It has no voice pipeline or automatic redial.
+
+
+The simulated campaign queue prioritizes retries. Busy lines get one retry. No-answer and network failures share a cap of three total attempts, including the first call. The final unsuccessful attempt records a deferred follow-up instead of extending the queue. A dropped call is retried next and can restore the saved draft with stock revalidation. A busy line is tried again after another attempt when the queue has one available. Explicit refusals and agreed future callbacks exit the immediate retry queue.
+
+
+Missed calls, silence, stock constraints and pending decisions can produce a reason-coded follow-up. The call finalizer respects an agreed callback, otherwise it calculates a suggested time in IST based on the preferred calling window and attaches any unconfirmed cart to the same follow-up. The campaign view distinguishes agreed and suggested times.

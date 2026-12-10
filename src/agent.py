@@ -266,6 +266,17 @@ async def entrypoint(ctx: agents.JobContext):
         - Never promise that you personally will call
           at the requested time.
 
+        - If the retailer needs more time, is temporarily unavailable,
+          or requested stock is unavailable, first try to agree on a
+          specific callback time. If no time is agreed and a follow-up
+          is appropriate, use end_call with follow_up_reason set to
+          needs_more_time, retailer_busy, or stock_unavailable.
+          Use order_not_confirmed when the retailer wants to revisit
+          the order but gave no more specific reason.
+        - For wrong numbers or retailers who decline another call,
+          set follow_up_reason to no_follow_up.
+        - A suggested time is an internal record. Do not say a time
+          was agreed unless schedule_callback succeeded.
         - Actual automated redialing is not implemented.
 
         - If the tool fails, explain the issue and ask

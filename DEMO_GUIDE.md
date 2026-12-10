@@ -58,3 +58,13 @@ During the final voice run, start in the retailer's preferred language. Switch t
 
 Interrupt a simulated call after at least one item is in the cart and before confirming the order. In Callbacks, open the retailer's Unconfirmed order and check the suggested callback time. If the retailer already agreed to a time, the draft appears on that callback. For a second simulated conversation, open Retailer Profiles, select the same retailer and choose Confirm draft order under Call purpose. Confirm identity, review stock and the full order, and provide explicit consent if you want to place it. Browser release allows one new order call and a separate retry for each open draft.
 
+
+
+## Show sequential campaign automation
+
+Open **Campaigns**, choose **All distributors**, choose **All eligible retailers** or use **Custom count** for a shorter demo, and click **Run simulated campaign** once. The queue advances without selecting or starting each retailer manually. Show the numbered rows and their IST start and end times, then compare a confirmed order, an agreed callback, a refusal, a saved draft and a request rejected at the stock limit.
+
+Explain that the test retailers and responses are scripted, while the existing Python catalogue, stock, confirmation and callback tools generate the outcomes. The results belong to this campaign and do not enter the browser call history. The step from this campaign demo to production calling is the carrier, consent-aware scheduler, and rate-limited voice workers described in the roadmap.
+
+
+For the jury, choose **Custom count** and enter **9**. One launch produces 15 scripted attempts, including the capped no-answer and network retries. Point out the dropped order and its immediate retry with the same draft. Then compare the agreed callback with suggested follow-ups for the missed call, network problem, stock issue or pending decision. The no-answer and network cases show a suggested time only after attempt three. Switch to Retailer Profiles for one approved live browser call through order confirmation, then show the saved result in Call History.

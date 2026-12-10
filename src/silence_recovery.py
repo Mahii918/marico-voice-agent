@@ -3,8 +3,6 @@
 import asyncio
 import logging
 
-from callback import save_no_response_follow_up
-
 SILENCE_SECONDS = 5
 
 # Two checks and a closing line, in each configured speaking language.
@@ -72,19 +70,11 @@ def install_silence_recovery(session, ctx, tracker, delay=SILENCE_SECONDS):
 
             armed = False
             try:
-                if (
-                    not tracker.callbacks and tracker.order is None
-                    and (tracker.draft_cart is None or not tracker.draft_cart.items)
-                    and not tracker.order_follow_up
-                ):
-                    follow_up = save_no_response_follow_up(tracker.retailer_id, tracker.call_id)
-                    if follow_up.get("status") == "Needs scheduling":
-                        tracker.record_callback(follow_up)
-            except OSError:
-                logging.exception("Could not save the no-response follow-up")
-                tracker.record_event("NO_RESPONSE_FOLLOW_UP_FAILED")
-            try:
-                tracker.finish(reason="No response during call", termination_status="INCOMPLETE")
+                tracker.finish(
+                    reason="No response during call",
+                    termination_status="INCOMPLETE",
+                    follow_up_reason="no_response",
+                )
             finally:
                 ctx.shutdown(reason="No response during call")
         except Exception:

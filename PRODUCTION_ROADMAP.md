@@ -1,6 +1,6 @@
 # Production roadmap and jury preparation
 
-The Marico brief asks for a plan to scale to 5 lakh outlets per day. The prototype demonstrates the retailer workflow. This roadmap describes the production design and the evidence needed before expanding.
+The Marico brief asks for a plan to scale to 5 lakh outlets per day. The prototype demonstrates the retailer workflow and a sequential campaign with either all eligible retailers or a custom count, using scripted interactions. This roadmap describes the production design and the evidence needed before expanding.
 
 ## Scale to 500,000 outlets/day
 Illustrative assumption: one attempt per outlet, 10-hour calling window, 3-minute average occupied session including unsuccessful attempts. 500,000 / 36,000 = 13.89 attempts/sec; average concurrency = 13.89 × 180 = 2,500 sessions. At 2x peak, plan for 5,000 concurrent sessions before additional headroom. At 1.2 attempts per outlet, plan for 16.67 starts/sec, 3,000 average sessions and 6,000 at 2x peak before headroom. The 3 minutes is an assumed average occupied duration, including ring time, for capacity planning. Actual answered duration, ring time, retry rate, calling windows and provider limits must be measured. This is a capacity estimate, not a benchmark.
@@ -55,3 +55,6 @@ Production OMS: authenticated order API, idempotency, acknowledgement, reconcili
 - What evidence supports the MVP, what remains untested, and how will a pilot prove incremental impact?
 
 P1: benchmark latency, compare alternative providers, discuss vendor lock-in, competitive differentiation and monitoring. P2: polished UI and additional demos. P3: actual large-scale infrastructure, subject to PRD scope.
+
+
+For a live pilot, use separate eligible retry priorities for in-progress conversation drops and busy lines. Resume a saved draft as soon as the retailer is eligible again. Give busy lines a short provider-appropriate delay, and keep retailer-agreed times fixed. The worker should claim one active call per retailer. The simulated policy caps no-answer and network failures at three attempts per campaign before deferring. Configure carrier retry spacing and calling-window eligibility before activating live dialing. The current campaign demonstrates this ordering with scripted calls.

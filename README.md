@@ -327,8 +327,8 @@ Future development would include:
 
 ## Submission presentations
 
-- [Solution presentation](submission/Marico-Solution-Presentation.pptx)
-- [Scalability approach](submission/Marico-Scalability-Approach.pptx)
+- [Solution presentation (PDF)](submission/Marico-Solution-Presentation.pdf) · [PowerPoint](submission/Marico-Solution-Presentation.pptx)
+- [Scalability approach (PDF)](submission/Marico-Scalability-Approach.pdf) · [PowerPoint](submission/Marico-Scalability-Approach.pptx)
 
 The proposed scale-out approach queues eligible retailers and uses parallel voice workers with provider and spend limits. Two overlapping offline workflows kept separate cart and language state, and two concurrent LiveKit rooms carried test-tone audio. Live capacity remains to be measured. See the [production roadmap](PRODUCTION_ROADMAP.md) and [test report](TEST_REPORT.md).
 
@@ -352,3 +352,16 @@ Run `./start_browser_demo.ps1`, then open http://localhost:8765. Under Retailer 
 Example: select R002, ask for two 1-litre packs of Saffola Active, change the quantity, and confirm only after hearing the updated readback. Use the Callbacks page to view a draft from an interrupted call.
 
 The offline test scripts were archived before submission. TEST_REPORT.md preserves the test evidence and how to use the archive. The application runs independently of the archived scripts.
+
+
+## Run a retailer campaign
+
+On the Streamlit dashboard, open **Campaigns**, select a distributor group and choose **All eligible retailers** or enter a **Custom count**, and choose **Run simulated campaign**. The runner selects eligible retailers and processes a scripted interaction for each retailer before moving to the next. The queue shows start and end times, outcomes, and the simulated order value.
+
+The starter scenarios use the existing order, stock, callback and draft-recovery tools. Campaigns are self-contained under `outputs/campaigns/<id>`. The browser audio demo remains available separately under Retailer Profiles. Campaign mode uses no phone calls, microphone, or Sarvam credits.
+
+
+Dropped campaign calls go to the front of the retry queue. Busy lines wait for at least one other attempt when possible, then move ahead of untouched retailers. Busy lines get one retry. No-answer and network failures get at most three total attempts, including the first call. An agreed callback keeps its scheduled time.
+
+
+After three unsuccessful no-answer or network attempts, the campaign records one follow-up with the reason and a suggested time. Pending order decisions can be deferred without exhausting the retry limit. Suggestions start at least 30 minutes later, within the retailer's preferred calling window where available. The dashboard shows agreed callbacks separately. Refusals and opt-outs do not start a retry.

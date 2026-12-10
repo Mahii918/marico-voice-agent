@@ -102,7 +102,8 @@ def build_call_tools(retailer_id, ctx, tracker=None):
     async def end_call(
         context: RunContext,
         reason: str,
-        farewell: str
+        farewell: str,
+        follow_up_reason: str = "",
     ) -> None:
         """
         Politely terminate the current call.
@@ -118,6 +119,11 @@ def build_call_tools(retailer_id, ctx, tracker=None):
             farewell: One short polite closing sentence
                 in the current language. Empty if
                 goodbye has already been spoken.
+            follow_up_reason: Use needs_more_time, order_not_confirmed,
+                stock_unavailable, or retailer_busy if another conversation
+                is appropriate and no exact callback time was agreed. Use
+                no_follow_up for a wrong contact, refusal of another call or
+                opt-out. Otherwise leave empty.
         """
 
         nonlocal call_ended
@@ -152,7 +158,8 @@ def build_call_tools(retailer_id, ctx, tracker=None):
 
             tracker.finish(
                 reason=reason,
-                termination_status="COMPLETED"
+                termination_status="COMPLETED",
+                follow_up_reason=follow_up_reason or None,
             )
 
         print("\n[CALL ENDED]", reason)

@@ -83,3 +83,20 @@ An interrupted call with a validated, unconfirmed cart now preserves the draft u
 
 
 Two overlapping synthetic retailer workflows passed session isolation checks across three offline trials. Two simultaneous LiveKit rooms also delivered nonzero test-tone audio to their respective clients. No Sarvam session ran in the concurrent checks. The scale plan uses controlled parallel workers, rate limits, central stock reservation and duplicate call and order protection. Full live-voice concurrency and maximum throughput remain unmeasured.
+
+
+## Campaign automation
+
+The Campaigns page runs one sequential scripted batch for all eligible synthetic retailers or a custom count. It shows the queue, timestamps, outcomes, and synthetic confirmed order value. The campaign records are isolated from existing voice and business outputs. The real-agent browser flow remains a separate single-session demo.
+
+Offline checks passed for 10 and 20 attempts, sequential timestamps, dashboard launch and display, a Do Not Call recheck, failure isolation, duplicate-launch protection, and early runner exit. A 20-attempt fixture produced four confirmed synthetic orders and eight follow-ups. No calls were placed and no credits were used.
+
+The latest campaign tests passed for all 92 eligible workbook retailers and for custom counts of 1, 3 and 7. The custom input is capped by the selected distributor group's eligible count.
+
+
+The scripted campaign now prioritizes dropped calls and busy lines. The Callbacks table shows due appointments first and then unscheduled drafts that need confirmation. The full offline run processed 92 retailers across 122 sequential attempts, including 30 priority retries. The six-retailer demo processed eight attempts, recovered two through priority retries, and produced three confirmed synthetic orders. Real outbound calling remains a production integration.
+
+
+Missed and pending-order calls now get an internal follow-up with a specific reason and suggested time. Existing agreed times, draft details, and explicit opt-outs are preserved. The earlier eight-retailer campaign completed ten scripted attempts, including two immediate priority retries. The full 92-retailer regression completed 115 attempts, including 23 priority retries. Implementation and tests are offline; there is no carrier redial.
+
+No-answer and network failures now stop after three total attempts in a scripted campaign. The third unsuccessful attempt records one suggested callback with the specific reason. The 92-retailer offline regression completed 152 attempts, including 60 priority retries. The nine-retailer dashboard fixture reproduced the cap for both failure types and used no paid APIs.

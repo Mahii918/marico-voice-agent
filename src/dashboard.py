@@ -9,6 +9,7 @@ import streamlit as st
 
 from browser_demo import render_call_button
 from callback import unresolved_order_follow_up
+from campaign_dashboard import render_campaign_page
 
 from analytics import (
     load_calls,
@@ -271,6 +272,7 @@ page = st.sidebar.radio(
         "Overview",
 
         "Retailer Profiles",
+        "Campaigns",
 
         "Orders",
 
@@ -605,6 +607,10 @@ if page == "Overview":
 # ==========================================
 # RETAILER PROFILES PAGE
 # ==========================================
+
+elif page == "Campaigns":
+    render_campaign_page()
+
 
 elif page == "Retailer Profiles":
 
@@ -1264,6 +1270,7 @@ elif page == "Callbacks":
     scheduled = sum(
 
         callback.get("status") == "Scheduled"
+        and callback.get("execution_status") not in {"Closed", "Declined"}
 
         for callback in callbacks
 
@@ -1304,26 +1311,36 @@ elif page == "Callbacks":
             latest_call_by_retailer[retailer_id] = started_at
 
     callback_rows = []
+    queue_now = datetime.now(ZoneInfo("Asia/Kolkata"))
     for callback in callbacks:
         scheduled = callback.get("callback_datetime")
         if parse_timestamp(scheduled, assume_ist=True) is None:
             scheduled = f"{callback.get('callback_date', '')}T{callback.get('callback_time', '')}"
         scheduled = parse_timestamp(scheduled, assume_ist=True)
         latest = latest_call_by_retailer.get(callback.get("retailer_id"))
+        draft_pending = unresolved_order_follow_up(callback)
+        execution_status = callback.get("execution_status")
+        if callback.get("draft_order") and not draft_pending and execution_status not in {"Declined", "Closed"}:
+            execution_status = "Confirmed"
+        queue_rank, priority = 2, "Standard"
+        if scheduled and scheduled <= queue_now and execution_status == "Pending":
+            queue_rank, priority = 0, "Due now"
+        elif draft_pending and scheduled is None:
+            queue_rank, priority = 1, "High"
         callback_rows.append({
             **callback,
-            "execution_status": (
-                "Confirmed" if callback.get("draft_order")
-                and not unresolved_order_follow_up(callback)
-                and callback.get("execution_status") not in {"Declined", "Closed"}
-                else callback.get("execution_status")
-            ),
+            "execution_status": execution_status,
+            "queue_rank": queue_rank,
+            "priority": priority,
             "scheduled_callback": scheduled.isoformat() if scheduled else None,
             "latest_call_start": latest.isoformat() if latest else None,
         })
 
     callback_rows.sort(
-        key=lambda row: row["scheduled_callback"] or "9999"
+        key=lambda row: (
+            row["queue_rank"],
+            row["scheduled_callback"] or str(row.get("suggested_callback_at") or "9999"),
+        )
     )
 
     show_table(
@@ -1337,6 +1354,7 @@ elif page == "Callbacks":
             "preferred_language",
 
             "scheduled_callback",
+            "priority",
             "suggested_callback_at",
 
             "latest_call_start",

@@ -79,3 +79,30 @@ Three trials passed with two overlapping synthetic sessions using the real cart,
 ## Concurrent LiveKit audio transport
 
 Two separately dispatched speaker-check rooms were connected at the same time. Each client subscribed to its own room and received nonzero decoded audio from a synthetic test tone. Both rooms remained connected until both clients had received audio. The diagnostic used the free speaker-check path and did not start a Sarvam session or create order records. This verifies concurrent audio transport for two diagnostic rooms. Live speech recognition, reasoning and synthesis capacity remain unmeasured.
+
+
+## Sequential campaign simulation
+
+Compilation and the Campaigns smoke test passed. The test harness used the synthetic workbook from a temporary project directory. The 10-retailer fixture ran 10 stages, confirmed 2 orders for INR 408 and saved 4 follow-ups. The 20-retailer fixture ran 20 stages, confirmed 4 orders for INR 2,108 and saved 8 follow-ups. The configured scenarios include stock rejection and refusal. Every stage finished before the next started, and each retailer appeared once in the batch.
+
+Streamlit AppTest launched another 10-retailer batch, displayed the queue and timestamps, and verified the existing Retailer Profiles voice control. An injected workflow failure proved later attempts could continue. Additional assertions covered Do Not Call, an undersized distributor group, protection against rerunning a completed campaign, and an early worker exit. Normal output directories were untouched in the temporary workspace. Run the local harness with the project virtual environment using `.demo/check_campaign.py`. No Sarvam, LiveKit voice or telephony requests were made.
+
+### All eligible and custom counts
+
+The final campaign controls support all eligible retailers or any whole-number count up to the size of the selected distributor group. The full-workbook dry run processed all 92 eligible retailers sequentially, confirming 19 synthetic orders and saving 37 follow-ups. Custom counts of 1 and 7 passed in the runner, and the dashboard launched a count of 3 for distributor D001. Invalid counts, empty groups, eligibility changes, failure handling and isolation from normal voice records were checked again. All runs used temporary data and zero paid calls.
+
+
+## Campaign priority and callback ordering
+
+Passed a full 92-retailer scripted campaign with 122 sequential attempts, 30 priority retries and 46 confirmed synthetic orders. Streamlit AppTest launched a six-retailer campaign that returned eight attempts, two priority retries and three confirmed synthetic orders. Assertions verified that every dropped call retried next, the saved draft was reused and repriced with current stock checks, busy lines waited for another attempt when available, duplicate retries were capped, refusals produced no immediate retry, and agreed callback times remained intact. The callback table ranked due appointments before open unscheduled drafts. The local regression harness is `.demo/check_priority_campaign.py`. Test outputs were isolated. Paid API calls: zero.
+
+
+## Missed calls and unconfirmed-order rescheduling (before the three-attempt policy)
+
+Passed temporary-data tests for same-day and next-day calling windows, overnight windows, and a missing-window fallback. The call-close regression verified a pending draft with its reason, a silence follow-up, no follow-up after a confirmed order or explicit refusal, preservation of agreed callbacks, and updating a previously attempted slot. Streamlit AppTest ran an eight-retailer campaign and displayed separate suggested and agreed times. No answer, unavailable stock and more time to decide each recorded a suggested follow-up without an immediate retry.
+
+The priority regression also passed for 92 retailers and 115 scripted attempts, including 23 priority retries. Archived order follow-up, service safety and conversation suites passed. Local reproduction is available through `.demo/check_deferred_follow_up.py` and `.demo/check_priority_campaign.py`. Paid API calls: zero.
+
+## Three-attempt reachability cap
+
+The campaign harness verified that both no-answer and network scenarios received attempts 1, 2 and 3, with one deferred callback after the third failure and no fourth attempt. An alternating no-answer/network case shared the same cap. The nine-retailer dashboard fixture displayed the final suggested callback times. The full 92-retailer run recorded 152 sequential attempts, 60 priority retries and 31 confirmed synthetic orders. Busy-line, draft recovery, refusal and agreed-time controls also passed. The checks used temporary campaign data and no Sarvam credits or carrier calls.

@@ -7,7 +7,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from retailer import get_retailer
-from callback import close_order_follow_up, save_order_follow_up
+from callback import close_order_follow_up, save_deferred_follow_up, save_order_follow_up
 
 
 class CallTracker:
@@ -363,8 +363,12 @@ class CallTracker:
         if self.order is not None:
             return "ORDER_CONFIRMED"
 
-        if self.callbacks:
-            if any(callback["status"] == "Scheduled" for callback in self.callbacks):
+        active_callbacks = [
+            callback for callback in self.callbacks
+            if callback.get("execution_status") not in {"Closed", "Declined"}
+        ]
+        if active_callbacks:
+            if any(callback["status"] == "Scheduled" for callback in active_callbacks):
                 return "CALLBACK_SCHEDULED"
             return "FOLLOW_UP_NEEDED"
 
@@ -383,7 +387,8 @@ class CallTracker:
     def finish(
         self,
         reason="Call completed",
-        termination_status="COMPLETED"
+        termination_status="COMPLETED",
+        follow_up_reason=None,
     ):
 
         if self.finished:
@@ -405,6 +410,37 @@ class CallTracker:
             if self.order is not None
             else 0.0
         )
+
+        if follow_up_reason == "no_follow_up":
+            self.draft_declined = True
+            for index, callback in enumerate(self.callbacks):
+                try:
+                    self.callbacks[index] = close_order_follow_up(callback, declined=True)
+                    self.record_event("CALLBACK_DECLINED", {"callback_id": callback["callback_id"]})
+                except OSError:
+                    self.record_event("CALLBACK_CLOSE_FAILED")
+        elif (
+            follow_up_reason is None
+            and termination_status == "COMPLETED"
+            and self.draft_cart is not None
+            and self.draft_cart.items
+        ):
+            follow_up_reason = "order_not_confirmed"
+
+        if (
+            follow_up_reason and not self.draft_declined and not self.callbacks
+            and self.order is None
+            and not (self.draft_cart and self.draft_cart.confirmed)
+        ):
+            try:
+                follow_up = save_deferred_follow_up(
+                    self.retailer_id, self.call_id, follow_up_reason,
+                    existing=self.order_follow_up,
+                )
+                if follow_up:
+                    self.record_callback(follow_up)
+            except OSError:
+                self.record_event("CALLBACK_RESCHEDULE_FAILED")
 
         self.save_draft_follow_up(termination_status)
 

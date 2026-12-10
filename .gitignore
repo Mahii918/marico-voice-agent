@@ -23,3 +23,5 @@ outputs/
 submission/*
 !submission/Marico-Solution-Presentation.pptx
 !submission/Marico-Scalability-Approach.pptx
+!submission/Marico-Solution-Presentation.pdf
+!submission/Marico-Scalability-Approach.pdf
