@@ -71,3 +71,11 @@ Verified the 1,200-second cap in the token payload and worker timer, and the sep
 
 All eight offline scripts passed. The added workflow checked draft retention, 30-minute suggested time, attaching to a consented callback, browser dispatch metadata, a separate retry permit, stock revalidation, stale-summary protection, duplicate finalization, refusal, and repeat interruption with updated quantities. The dashboard fixture displayed the unconfirmed quantities, a suggested time distinct from an agreed callback, and an option to resume. Data was written only to temporary directories. Paid API calls: zero.
 
+
+## Offline concurrent session isolation
+
+Three trials passed with two overlapping synthetic sessions using the real cart, order and callback tools and mocked synthesis settings. A barrier ensured that both carts were open before either could confirm. R002 switched to English and confirmed two P008 packs for INR 312. R005 switched to Hindi and confirmed ten P001 pieces for INR 1,760. Each trial produced two distinct call, order and callback files in temporary storage. Duplicate confirmation and an above-stock quantity were rejected. LiveKit rooms, telephony, Sarvam, shared stock reservation and call throughput were outside this test. The local reproduction script is .demo/check_parallel_sessions.py.
+
+## Concurrent LiveKit audio transport
+
+Two separately dispatched speaker-check rooms were connected at the same time. Each client subscribed to its own room and received nonzero decoded audio from a synthetic test tone. Both rooms remained connected until both clients had received audio. The diagnostic used the free speaker-check path and did not start a Sarvam session or create order records. This verifies concurrent audio transport for two diagnostic rooms. Live speech recognition, reasoning and synthesis capacity remain unmeasured.

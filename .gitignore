@@ -19,5 +19,7 @@ outputs/
 # Temporary files and logs
 *.log
 .pytest_cache/
-# Local submission exports
-submission/
+# Submission exports and decks
+submission/*
+!submission/Marico-Solution-Presentation.pptx
+!submission/Marico-Scalability-Approach.pptx

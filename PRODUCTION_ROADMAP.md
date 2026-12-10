@@ -1,12 +1,29 @@
 # Production roadmap and jury preparation
 
-This is a proposed architecture, not deployed infrastructure. Original PRD must be checked before treating these as exact submission requirements.
+The Marico brief asks for a plan to scale to 5 lakh outlets per day. The prototype demonstrates the retailer workflow. This roadmap describes the production design and the evidence needed before expanding.
 
 ## Scale to 500,000 outlets/day
-Illustrative assumption: one attempt per outlet, 10-hour calling window, 3-minute average occupied session including unsuccessful attempts. 500,000 / 36,000 = 13.89 attempts/sec; average concurrency = 13.89 × 180 = 2,500 sessions. At 2x peak, plan for 5,000 concurrent sessions before additional headroom. At 1.2 attempts/outlet, multiply by 1.2. Actual answered duration, ring time, retry rate, calling windows and provider limits must be measured. This is a capacity estimate, not a benchmark.
+Illustrative assumption: one attempt per outlet, 10-hour calling window, 3-minute average occupied session including unsuccessful attempts. 500,000 / 36,000 = 13.89 attempts/sec; average concurrency = 13.89 × 180 = 2,500 sessions. At 2x peak, plan for 5,000 concurrent sessions before additional headroom. At 1.2 attempts per outlet, plan for 16.67 starts/sec, 3,000 average sessions and 6,000 at 2x peak before headroom. The 3 minutes is an assumed average occupied duration, including ring time, for capacity planning. Actual answered duration, ring time, retry rate, calling windows and provider limits must be measured. This is a capacity estimate, not a benchmark.
+
+## Controlled parallel calling
+
+Parallel voice workers increase throughput by serving independent retailer conversations at the same time. A shared scheduler controls which calls start and how quickly. Shorter calls, regional calling windows and smarter retry timing improve utilization alongside parallel workers.
+
+| Trade-off | Production control |
+|---|---|
+| Provider quotas or poor response time at peak | Rate-limit call starts by carrier and AI provider. Track queue age, failures and speech latency by region and language. Scale worker pools only within those limits. |
+| Concurrent calls competing for stock | Recheck and reserve available inventory in one transaction at order confirmation. Release reservations when an order is cancelled or expires. |
+| Duplicate calls and orders after a retry | Lease one active call per retailer. Use an idempotency key per order, reconcile uncertain acknowledgements, and limit retries. |
+| Costs and incidents multiply with volume | Cap attempt count and spending by campaign. Alert on cost per confirmed order, provider errors and quality regressions. Pause the affected cohort and route unresolved cases for review. |
 
 ## Proposed architecture
 Campaign scheduler → consent/DNC/time-window eligibility → durable job queue → rate-limited autoscaled LiveKit workers → SIP/telephony provider + STT/LLM/TTS → authenticated business APIs → transactional database/OMS/CRM → event stream and analytics. Partition by region/distributor; isolate session state; apply backpressure and provider quotas; use idempotency keys, bounded retries, dead-letter queue and reconciliation. Reserve inventory transactionally at confirmation, not from a static snapshot. Separate callback execution and human support queues. Monitor concurrency, latency, failures, cost, order accuracy and opt-outs. Validate carrier and AI-provider quotas with vendors before rollout.
+
+## Capacity validation
+
+Three offline trials demonstrated two overlapping retailer workflows with separate carts, language state, orders and callbacks. Two simultaneous LiveKit rooms also received synthetic test-tone audio without invoking Sarvam. One live retailer conversation has been exercised. Maximum live voice concurrency remains unmeasured.
+
+In an approved test environment, start with one synthetic live call and then run two and four in parallel. Increase in steps only if connection success, response latency, cost, language quality, order accuracy and stock integrity meet the thresholds set for the pilot. Measure the first limiting capacity across the worker, network, telecom providers and AI providers. Use the observed load curve and retry distribution to size the regional rollout. Benchmark peak conditions and test controlled recovery from failed or throttled providers.
 
 ## Commercial model
 Daily cost = attempts × average billable minutes × combined per-minute telephony/voice cost + LLM usage + infrastructure + human review (avoid double counting bundled pricing). Cost per confirmed order = total cost / confirmed orders. Illustrative 500,000 attempts × 3 minutes = 1.5 million occupied minutes/day; billable minutes may differ. Obtain current contracted prices before quoting rupee estimates. Compare with fully loaded human telecaller cost per successful order. Incremental contribution = incremental fulfilled revenue × contribution margin − incremental operating cost. Confirmed orders are not necessarily fulfilled sales.

@@ -325,6 +325,13 @@ Future development would include:
 - Monitoring, retry mechanisms and failure recovery.
 - Controlled commercial pilot and impact measurement.
 
+## Submission presentations
+
+- [Solution presentation](submission/Marico-Solution-Presentation.pptx)
+- [Scalability approach](submission/Marico-Scalability-Approach.pptx)
+
+The proposed scale-out approach queues eligible retailers and uses parallel voice workers with provider and spend limits. Two overlapping offline workflows kept separate cart and language state, and two concurrent LiveKit rooms carried test-tone audio. Live capacity remains to be measured. See the [production roadmap](PRODUCTION_ROADMAP.md) and [test report](TEST_REPORT.md).
+
 ## 17. Business Impact Measurement
 
 The prototype tracks measurable operational and commercial indicators, including order conversion, average order value, cross-sell attributed value and call outcomes.

@@ -208,6 +208,8 @@ Production deployment would additionally require authentication, authorization, 
 
 ## 12. Production Integration Boundaries
 
+The production scale-out design uses a campaign queue and pools of parallel voice workers. Each call keeps its own retailer, cart and language state. The scheduler applies eligibility, consent, calling-window checks, provider limits and one active call per retailer. Shared business APIs reserve stock transactionally and deduplicate order writes. The prototype uses local JSON and workbook inventory. The [production roadmap](PRODUCTION_ROADMAP.md) gives capacity assumptions and rollout controls.
+
 The prototype demonstrates structured interfaces that could be connected to:
 
 - Telephony and SIP providers.

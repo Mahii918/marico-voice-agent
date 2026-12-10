@@ -81,3 +81,5 @@ The user completed a localhost browser voice call through the former three-minut
 
 An interrupted call with a validated, unconfirmed cart now preserves the draft under Callbacks and suggests a new call in 30 minutes. An agreed callback retains its time and carries the same draft. Operators can start a separate browser confirmation call through Retailer Profiles. The call revalidates each line, reads back the current order, and waits for explicit confirmation. A refusal or completed order makes the draft unavailable for resumed calls. No automatic dial is connected. Offline workflow tests and the dashboard fixture passed; no paid call was started.
 
+
+Two overlapping synthetic retailer workflows passed session isolation checks across three offline trials. Two simultaneous LiveKit rooms also delivered nonzero test-tone audio to their respective clients. No Sarvam session ran in the concurrent checks. The scale plan uses controlled parallel workers, rate limits, central stock reservation and duplicate call and order protection. Full live-voice concurrency and maximum throughput remain unmeasured.
